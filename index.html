@@ -157,8 +157,6 @@ details{margin-top:8px;color:var(--mute);font-size:12.5px}details summary{cursor
    <button data-t="ld">ข้อมูล Lead ลูกค้า</button>
    <button data-t="chat">ข้อมูลการตอบแชท</button>
    <button data-t="so">ยอดขายตาม SO รายเดือน</button>
-   <button data-t="debt">รายงานยอดคงค้างทั้งหมด</button>
-   <button data-t="dead">รายงานสินค้าไม่หมุนเวียน</button>
   </nav>
   <div class="sidefoot"><button id="logout" class="lo" hidden>ออกจากระบบ</button></div>
  </aside>
@@ -264,19 +262,6 @@ details{margin-top:8px;color:var(--mute);font-size:12.5px}details summary{cursor
    <div class="card"><h2 id="ld-but"></h2><div id="ld-bu"></div><div class="scroll"><table id="ld-bub"></table></div></div>
   </div>
  </section>
- <section id="v-debt" hidden>
-  <div class="grid kpis3" id="debt-kpi"></div>
-  <div class="card"><h2>ลูกค้าที่มียอดคงค้าง เรียงจากมากไปน้อย</h2><div class="scroll tall2"><table id="debt-tbl"></table></div></div>
- </section>
-
- <section id="v-dead" hidden>
-  <div class="bar"><label>หมวดสินค้า <select id="dd-cat"></select></label><label>ประเภทสินค้า <select id="dd-typ"></select></label><label>กลุ่มสินค้า <select id="dd-grp"></select></label></div>
-  <div class="grid kpis3" id="dd-kpi"></div>
-  <div class="card"><h2>รุ่นที่ไม่มียอดเกิน 30 วัน (เรียงจากเงียบนานที่สุด)</h2><div class="scroll tall2"><table id="dd-tbl"></table></div></div>
- </section>
-
-
-
  <section id="v-so" hidden>
   <div class="bar"><label>เดือน (ตามเลข SO) <select id="so-mon"></select></label>
    <span class="sub">นับเฉพาะเลขที่คำสั่งซื้อรูปแบบ S + ปี + เดือน + วัน + เลขรายการ (เช่น S260901001) · ไม่นับ FO และเลขอื่น ๆ</span></div>
@@ -321,8 +306,8 @@ const provN = v => /^(กทม\.?|กรุงเทพ(ฯ|มหานคร)
 let ROWS = [], LEADS = [], OFFS = [], CHAT = { shopee: [], fb: [] }, chMonths = [], DBRNG = {}, LDRNG = {}, SORNG = {};
 // แท็บหมวด/ประเภท/กลุ่มสินค้า (col = ชื่อหัวคอลัมน์ใน Sheet; ถ้าหัวคอลัมน์มีข้อความต่อท้าย เช่น "- เพิ่มใหม่" ก็อ่านได้)
 const CATS = [ { k:'cat', tab:'หมวดสินค้า', col:'หมวดสินค้า' }, { k:'typ', tab:'ประเภทสินค้า', col:'ประเภทสินค้า' }, { k:'grp', tab:'กลุ่มสินค้า', col:'กลุ่มสินค้า' } ];
-const TABS = ['ov', 'prod', 'ch', ...CATS.map(c => c.k), 'ship', 'per', 'pay', 'ld', 'chat', 'so', 'debt', 'dead'];
-const TITLES = { ov: 'ภาพรวม', prod: 'ข้อมูลรายสินค้า', ch: 'ข้อมูลรายช่องทางขาย', cat: 'ข้อมูลตามหมวดสินค้า', typ: 'ข้อมูลตามประเภทสินค้า', grp: 'ข้อมูลตามกลุ่มสินค้า', ship: 'ข้อมูลการจัดส่ง', per: 'ข้อมูลตามช่วงเวลาขาย', pay: 'ข้อมูลช่องทางการชำระเงิน', ld: 'ข้อมูล Lead ลูกค้า', chat: 'ข้อมูลการตอบแชท', so: 'ยอดขายตาม SO รายเดือน', debt: 'รายงานยอดคงค้างทั้งหมด', dead: 'รายงานสินค้าไม่หมุนเวียน' };
+const TABS = ['ov', 'prod', 'ch', ...CATS.map(c => c.k), 'ship', 'per', 'pay', 'ld', 'chat', 'so'];
+const TITLES = { ov: 'ภาพรวม', prod: 'ข้อมูลรายสินค้า', ch: 'ข้อมูลรายช่องทางขาย', cat: 'ข้อมูลตามหมวดสินค้า', typ: 'ข้อมูลตามประเภทสินค้า', grp: 'ข้อมูลตามกลุ่มสินค้า', ship: 'ข้อมูลการจัดส่ง', per: 'ข้อมูลตามช่วงเวลาขาย', pay: 'ข้อมูลช่องทางการชำระเงิน', ld: 'ข้อมูล Lead ลูกค้า', chat: 'ข้อมูลการตอบแชท', so: 'ยอดขายตาม SO รายเดือน' };
 const YEAR_TABS = ['prod', 'ch', 'cat', 'typ', 'grp', 'ship', 'per', 'pay'];   // แท็บที่แสดงตัวเลือกปี
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -852,52 +837,8 @@ function renderChat() {
   }
 }
 
-const dateTh = d => new Date(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10)).toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: '2-digit' });
 const fmtZ = n => n ? fmt(n) : '-';
 
-/* ===== สินค้าไม่หมุนเวียน: รุ่นที่เคยขายได้ แต่ไม่มียอดนับถึงวันที่อ้างอิง (ตัดรุ่นที่ขายครั้งเดียวและรุ่นพรีออเดอร์) ===== */
-function calcDead(refD) {
-  const dayN = d => Date.UTC(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10)) / 864e5;
-  const g = group(ROWS.filter(r => r.date && r.date <= refD && r.prod && r.qty > 0), r => r.prod, () => ({ last: '', lr: null, q: 0, v: 0, rs: [], pre: false }),
-    (a, r) => { if (r.date > a.last) { a.last = r.date; a.lr = r; } a.q += r.qty; a.v += r.net; a.rs.push(r); if (r.pre) a.pre = true; });
-  let one = 0, pre = 0;
-  const list = [...g].map(([k, a]) => ({ k, last: a.last, idle: dayN(refD) - dayN(a.last), q: a.q, v: a.v, o: nOrd(a.rs), pre: a.pre,
-    cat: a.lr.cat || '(ไม่ระบุ)', typ: a.lr.typ || '(ไม่ระบุ)', grp: a.lr.grp || '(ไม่ระบุ)' }))
-    .filter(x => { if (x.pre) { pre++; return false; } if (x.o <= 1) { one++; return false; } return true; }).sort((a, b) => b.idle - a.idle || b.v - a.v);
-  return { list, one, pre };
-}
-function renderDead() {
-  if (!DBRNG.max) { $('dd-tbl').innerHTML = ''; $('dd-kpi').innerHTML = ''; return; }
-  const { list, one, pre } = calcDead(DBRNG.max), sel = Object.fromEntries(CATS.map(c => [c.k, $('dd-' + c.k).value]));
-  const fl = list.filter(x => x.idle > 30 && CATS.every(c => sel[c.k] === 'all' || x[c.k] === sel[c.k]));
-  $('sub').textContent = 'นับถึง ' + dateTh(DBRNG.max);
-  $('dd-kpi').innerHTML = [['รุ่นที่ไม่มียอดเกิน 30 วัน', fmt(fl.length) + ' รุ่น', '--c1'], ['ในนั้นเงียบเกิน 90 วัน', fmt(fl.filter(x => x.idle > 90).length) + ' รุ่น', '--c2'], ['ยอดเงินรวมในอดีตของรุ่นเหล่านี้', money(anSum(fl.map(x => x.v))), '--c3']]
-    .map(([l, v, c]) => `<div class="card kpi" style="--a:var(${c})"><div class="l">${l}</div><div class="v">${v}</div></div>`).join('');
-  const heads = ['#', 'รุ่น', 'หมวด', 'ประเภท', 'กลุ่ม', 'ขายล่าสุด', 'ไม่เคลื่อนไหว (วัน)', 'ชิ้นรวมในอดีต', 'ยอดเงินรวมในอดีต (฿)'];
-  $('dd-tbl').innerHTML = '<tr>' + heads.map((h, i) => `<th class="${i >= 5 ? 'r' : ''}">${h}</th>`).join('') + '</tr>' +
-    (fl.length ? fl.map((x, i) => '<tr>' + [i + 1, x.k, x.cat, x.typ, x.grp, dateTh(x.last), fmt(x.idle), fmt(x.q), fmt(x.v)].map((c, j) => `<td class="${j >= 5 ? 'r' : ''}">${esc(c)}</td>`).join('') + '</tr>').join('')
-      : `<tr><td class="empty" colspan="${heads.length}">ไม่พบรุ่นที่ไม่มียอดเกิน 30 วันตามตัวกรองนี้</td></tr>`);
-}
-
-/* ===== รายงานยอดคงค้างทั้งหมด (ทุกแถวที่ยอดคงค้าง > 0 ไม่จำกัดเดือน) ===== */
-
-function debtData() {
-  const rs = ROWS.filter(r => r.ar > 0), tot = rs.reduce((a, r) => a + r.ar, 0);
-  const real = r => /^\(ว่าง\)/.test(r.order) ? '' : r.order;
-  const list = [...group(rs, r => r.cust || 'ไม่ระบุ', () => ({ v: 0, rs: [] }), (a, r) => { a.v += r.ar; a.rs.push(r); })].map(([k, a]) => ({ k, v: a.v, o: nOrd(a.rs),
-    so: [...new Set(a.rs.map(real).filter(Boolean))].join(', ') || '-', dt: [...new Set(a.rs.map(r => r.date).filter(Boolean))].sort().map(dateTh).join(', ') || '-' })).sort((a, b) => b.v - a.v);
-  return { rs, tot, list };
-}
-function renderDebt() {
-  const { rs, tot, list } = debtData();
-  $('sub').textContent = DBRNG.max ? 'ข้อมูลถึง ' + dateTh(DBRNG.max) : '';
-  $('debt-kpi').innerHTML = [['ยอดคงค้างรวม', money(tot), '--c1'], ['ลูกค้าที่มียอดค้าง', fmt(list.length) + ' ราย', '--c2'], ['ออเดอร์ที่ยังค้าง', fmt(nOrd(rs)), '--c3']]
-    .map(([l, v, c]) => `<div class="card kpi" style="--a:var(${c})"><div class="l">${l}</div><div class="v">${v}</div></div>`).join('');
-  const heads = ['#', 'ลูกค้า', 'เลข SO', 'วันที่ซื้อ', 'ออเดอร์ที่ค้าง', 'ยอดคงค้าง (฿)', 'สัดส่วน'];
-  $('debt-tbl').innerHTML = '<tr>' + heads.map((h, i) => `<th class="${i > 3 ? 'r' : ''}">${h}</th>`).join('') + '</tr>' +
-    (list.length ? list.map((x, i) => '<tr>' + [i + 1, x.k, x.so, x.dt, fmt(x.o), fmt(x.v), (x.v / (tot || 1) * 100).toFixed(1) + '%'].map((c, j) => `<td class="${j > 3 ? 'r' : ''}">${esc(c)}</td>`).join('') + '</tr>').join('')
-      : `<tr><td class="empty" colspan="${heads.length}">ไม่มียอดคงค้าง</td></tr>`);
-}
 const nOrd = rs => new Set(rs.map(r => r.order)).size;   // นับตามเลขที่คำสั่งซื้อไม่ซ้ำ (แถวที่ไม่มีเลขที่ นับเป็นรายการละ 1)
 
 /* ===== ประเภทการติดต่อ (ในหน้ารายช่องทางขาย) ===== */
@@ -1043,7 +984,7 @@ function showTab(t) {
   document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
   if (t === 'ov') render(); else {
     const ms = monthsList(); $('sub').textContent = ms.length ? 'ทั้งปี ' + (+ms[0].slice(0,4) + 543) : '';
-    t === 'prod' ? renderProd() : t === 'ch' ? renderCh() : t === 'ship' ? renderShip() : t === 'pay' ? renderPay() : t === 'per' ? renderPer() : t === 'ld' ? renderLd() : t === 'chat' ? renderChat() : t === 'so' ? renderSO() : t === 'debt' ? renderDebt() : t === 'dead' ? renderDead() : renderCat(t);
+    t === 'prod' ? renderProd() : t === 'ch' ? renderCh() : t === 'ship' ? renderShip() : t === 'pay' ? renderPay() : t === 'per' ? renderPer() : t === 'ld' ? renderLd() : t === 'chat' ? renderChat() : t === 'so' ? renderSO() : renderCat(t);
   }
 }
 
@@ -1122,7 +1063,6 @@ async function init() {
   $('year').innerHTML = [...YEARS].reverse().map(y => `<option value="${y}">${+y + 543}</option>`).join(''); $('year').value = SELYEAR;
   fillMons();
   $('year').addEventListener('change', () => { SELYEAR = $('year').value; fillMons(); showTab(document.querySelector('#tabs button.on').dataset.t); });
-  CATS.forEach(c => { const el = $('dd-' + c.k); el.innerHTML = `<option value="all">ทุก${c.tab}</option>` + [...new Set(ROWS.map(r => r[c.k] || '(ไม่ระบุ)'))].sort((a, b) => a.localeCompare(b, 'th')).map(k => `<option value="${esc(k)}">${esc(k)}</option>`).join(''); el.addEventListener('change', renderDead); });
   $('p-mon').addEventListener('change', renderProd); $('c-mon').addEventListener('change', renderCh);
   const shipN = group(ROWS, r => r.ship || 'ไม่ระบุ', () => [], (a, r) => a.push(r));
   $('sh-ch').innerHTML = '<option value="all">ทุกช่องทาง</option>' + [...shipN].sort((a, b) => nOrd(b[1]) - nOrd(a[1])).map(([k]) => `<option value="${esc(k)}">${esc(k)}</option>`).join('');
